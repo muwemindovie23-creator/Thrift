@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ThriftDesk – Your Sales Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --cream: #faf6f0;
+    --warm: #f2ebe0;
+    --brown: #3d2b1f;
+    --rust: #c0502a;
+    --rust-light: #e8724f;
+    --sage: #7a9e7e;
+    --gold: #c9933a;
+    --text: #2a1f17;
+    --muted: #8a7060;
+    --border: #e0d4c4;
+    --white: #ffffff;
+    --shadow: 0 4px 24px rgba(61,43,31,0.10);
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── TOP NAV ── */
+  nav {
+    background: var(--brown);
+    color: var(--cream);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.18);
+  }
+  nav .brand { font-family: 'Playfair Display', serif; font-size: 1.35rem; letter-spacing: 0.5px; }
+  nav .brand span { color: var(--rust-light); }
+  nav .nav-date { font-size: 0.78rem; color: #b8a898; }
+
+  /* ── TAB BAR ── */
+  .tabs {
+    display: flex;
+    background: var(--brown);
+    border-top: 1px solid rgba(255,255,255,0.08);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    flex: 1; min-width: 80px;
+    padding: 11px 6px 10px;
+    border: none; background: transparent;
+    color: #b8a898; font-family: 'DM Sans', sans-serif;
+    font-size: 0.72rem; font-weight: 500;
+    cursor: pointer; text-align: center;
+    transition: color 0.2s, border-bottom 0.2s;
+    border-bottom: 3px solid transparent;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+  .tab-btn.active { color: var(--rust-light); border-bottom-color: var(--rust-light); }
+  .tab-btn .icon { font-size: 1.15rem; }
+
+  /* ── PAGE SECTIONS ── */
+  .page { display: none; padding: 16px; max-width: 600px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+  }
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.05rem; font-weight: 700;
+    margin-bottom: 14px; color: var(--brown);
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* ── STATS GRID ── */
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .stat-card {
+    background: var(--white); border-radius: 14px;
+    padding: 16px 14px; box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+  }
+  .stat-card .stat-label { font-size: 0.72rem; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-card .stat-value { font-family: 'Playfair Display', serif; font-size: 1.7rem; font-weight: 900; color: var(--brown); margin-top: 2px; }
+  .stat-card .stat-sub { font-size: 0.72rem; color: var(--sage); margin-top: 2px; }
+  .stat-card.accent { background: var(--rust); border-color: var(--rust); }
+  .stat-card.accent .stat-label { color: rgba(255,255,255,0.75); }
+  .stat-card.accent .stat-value { color: #fff; }
+  .stat-card.accent .stat-sub { color: rgba(255,255,255,0.6); }
+
+  /* ── FORMS ── */
+  label { font-size: 0.8rem; font-weight: 600; color: var(--brown); display: block; margin-bottom: 4px; margin-top: 12px; }
+  label:first-child { margin-top: 0; }
+  input, select, textarea {
+    width: 100%; padding: 10px 12px;
+    border: 1.5px solid var(--border); border-radius: 10px;
+    font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+    color: var(--text); background: var(--cream);
+    outline: none; transition: border-color 0.2s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--rust); background: #fff; }
+  textarea { resize: vertical; min-height: 80px; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 11px 20px; border-radius: 10px;
+    font-family: 'DM Sans', sans-serif; font-size: 0.88rem; font-weight: 600;
+    cursor: pointer; border: none; transition: all 0.18s;
+  }
+  .btn-primary { background: var(--rust); color: #fff; }
+  .btn-primary:hover { background: var(--rust-light); }
+  .btn-ghost { background: var(--warm); color: var(--brown); border: 1.5px solid var(--border); }
+  .btn-ghost:hover { background: var(--border); }
+  .btn-green { background: #25d366; color: #fff; }
+  .btn-green:hover { background: #1ebe5a; }
+  .btn-danger { background: #fee2e2; color: #c0392b; border: 1.5px solid #fecaca; }
+  .btn-sm { padding: 6px 12px; font-size: 0.78rem; border-radius: 8px; }
+  .btn-full { width: 100%; margin-top: 14px; }
+
+  /* ── BADGE ── */
+  .badge {
+    display: inline-block; padding: 3px 9px; border-radius: 20px;
+    font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px;
+  }
+  .badge-pending { background: #fef3c7; color: #92400e; }
+  .badge-paid { background: #d1fae5; color: #065f46; }
+  .badge-delivered { background: #dbeafe; color: #1e40af; }
+  .badge-cancelled { background: #fee2e2; color: #991b1b; }
+  .badge-available { background: #d1fae5; color: #065f46; }
+  .badge-sold { background: #f3f4f6; color: #6b7280; }
+  .badge-reserved { background: #ede9fe; color: #5b21b6; }
+
+  /* ── LIST ITEMS ── */
+  .list-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+  }
+  .list-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .list-item-body { flex: 1; min-width: 0; }
+  .list-item-title { font-weight: 600; font-size: 0.92rem; color: var(--brown); }
+  .list-item-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+  .list-item-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .item-img {
+    width: 52px; height: 52px; border-radius: 10px;
+    object-fit: cover; background: var(--warm);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem; flex-shrink: 0;
+  }
+
+  /* ── EMPTY STATE ── */
+  .empty { text-align: center; padding: 32px 16px; color: var(--muted); }
+  .empty .empty-icon { font-size: 2.5rem; margin-bottom: 10px; }
+  .empty p { font-size: 0.88rem; }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.45); z-index: 200;
+    align-items: flex-end; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--white); border-radius: 20px 20px 0 0;
+    padding: 22px 20px 32px; width: 100%; max-width: 600px;
+    max-height: 88vh; overflow-y: auto;
+    animation: slideUp 0.28s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(60px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .modal-title { font-family: 'Playfair Display', serif; font-size: 1.15rem; color: var(--brown); }
+  .modal-close { font-size: 1.4rem; cursor: pointer; color: var(--muted); background: none; border: none; padding: 4px; }
+
+  /* ── REVENUE CHART ── */
+  .chart-bar-wrap { margin-top: 10px; }
+  .chart-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .chart-label { font-size: 0.72rem; color: var(--muted); width: 26px; text-align: right; flex-shrink: 0; }
+  .chart-bar-bg { flex: 1; background: var(--warm); border-radius: 6px; height: 18px; overflow: hidden; }
+  .chart-bar { height: 100%; background: linear-gradient(90deg, var(--rust), var(--rust-light)); border-radius: 6px; transition: width 0.6s ease; }
+  .chart-val { font-size: 0.72rem; color: var(--brown); font-weight: 600; width: 48px; }
+
+  /* ── WHATSAPP QUICK MSG ── */
+  .wa-template-list { display: flex; flex-direction: column; gap: 8px; }
+  .wa-template {
+    background: var(--warm); border-radius: 10px; padding: 12px;
+    cursor: pointer; border: 1.5px solid transparent; transition: border-color 0.2s;
+  }
+  .wa-template:hover { border-color: #25d366; }
+  .wa-template .wa-title { font-size: 0.8rem; font-weight: 700; color: var(--brown); margin-bottom: 3px; }
+  .wa-template .wa-body { font-size: 0.78rem; color: var(--muted); }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--brown); color: #fff; padding: 10px 22px;
+    border-radius: 30px; font-size: 0.84rem; font-weight: 500;
+    z-index: 999; transition: transform 0.3s ease; white-space: nowrap;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.22);
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── SEARCH ── */
+  .search-wrap { position: relative; margin-bottom: 14px; }
+  .search-wrap input { padding-left: 36px; }
+  .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 1rem; pointer-events: none; }
+
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .section-title { font-family: 'Playfair Display', serif; font-size: 1rem; color: var(--brown); }
+
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="brand">Thrift<span>Desk</span></div>
+  <div class="nav-date" id="nav-date"></div>
+</nav>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('home')" id="tab-home">
+    <span class="icon">🏠</span>Home
+  </button>
+  <button class="tab-btn" onclick="showTab('orders')" id="tab-orders">
+    <span class="icon">📦</span>Orders
+  </button>
+  <button class="tab-btn" onclick="showTab('inventory')" id="tab-inventory">
+    <span class="icon">👗</span>Items
+  </button>
+  <button class="tab-btn" onclick="showTab('customers')" id="tab-customers">
+    <span class="icon">👥</span>Customers
+  </button>
+  <button class="tab-btn" onclick="showTab('messages')" id="tab-messages">
+    <span class="icon">💬</span>Messages
+  </button>
+</div>
+
+<!-- ═══════════════ HOME ═══════════════ -->
+<div class="page active" id="page-home">
+  <div style="padding:6px 0 12px;">
+    <div style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:900;color:var(--brown);">Good day! 👋</div>
+    <div style="font-size:0.85rem;color:var(--muted);margin-top:2px;">Here's your business at a glance</div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card accent">
+      <div class="stat-label">Total Revenue</div>
+      <div class="stat-value" id="stat-revenue">MK 0</div>
+      <div class="stat-sub">All time</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Orders</div>
+      <div class="stat-value" id="stat-orders">0</div>
+      <div class="stat-sub" id="stat-pending-sub">0 pending</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Items in Stock</div>
+      <div class="stat-value" id="stat-items">0</div>
+      <div class="stat-sub" id="stat-sold-sub">0 sold</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Customers</div>
+      <div class="stat-value" id="stat-customers">0</div>
+      <div class="stat-sub">registered</div>
+    </div>
+  </div>
+
+  <!-- Recent orders -->
+  <div class="card">
+    <div class="card-title">📦 Recent Orders</div>
+    <div id="home-recent-orders"><div class="empty"><div class="empty-icon">📭</div><p>No orders yet</p></div></div>
+  </div>
+
+  <!-- Revenue mini chart -->
+  <div class="card">
+    <div class="card-title">📈 Revenue (Last 7 days)</div>
+    <div class="chart-bar-wrap" id="revenue-chart">
+      <div class="empty"><div class="empty-icon">📊</div><p>No data yet</p></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">⚡ Quick Actions</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      <button class="btn btn-primary" onclick="openModal('modal-add-order')">+ New Order</button>
+      <button class="btn btn-ghost" onclick="openModal('modal-add-item')">+ Add Item</button>
+      <button class="btn btn-ghost" onclick="showTab('messages')">📲 WhatsApp</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ ORDERS ═══════════════ -->
+<div class="page" id="page-orders">
+  <div class="section-header" style="padding-top:8px;">
+    <div class="section-title">All Orders</div>
+    <button class="btn btn-primary btn-sm" onclick="openModal('modal-add-order')">+ New</button>
+  </div>
+
+  <div style="display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px;">
+    <button class="btn btn-ghost btn-sm filter-btn active" data-filter="all" onclick="filterOrders('all',this)">All</button>
+    <button class="btn btn-ghost btn-sm filter-btn" data-filter="Pending" onclick="filterOrders('Pending',this)">Pending</button>
+    <button class="btn btn-ghost btn-sm filter-btn" data-filter="Paid" onclick="filterOrders('Paid',this)">Paid</button>
+    <button class="btn btn-ghost btn-sm filter-btn" data-filter="Delivered" onclick="filterOrders('Delivered',this)">Delivered</button>
+    <button class="btn btn-ghost btn-sm filter-btn" data-filter="Cancelled" onclick="filterOrders('Cancelled',this)">Cancelled</button>
+  </div>
+
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" placeholder="Search customer or item…" oninput="searchOrders(this.value)"/>
+  </div>
+
+  <div id="orders-list"></div>
+</div>
+
+<!-- ═══════════════ INVENTORY ═══════════════ -->
+<div class="page" id="page-inventory">
+  <div class="section-header" style="padding-top:8px;">
+    <div class="section-title">My Items</div>
+    <button class="btn btn-primary btn-sm" onclick="openModal('modal-add-item')">+ Add</button>
+  </div>
+
+  <div style="display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px;">
+    <button class="btn btn-ghost btn-sm ifilter-btn active" data-filter="all" onclick="filterItems('all',this)">All</button>
+    <button class="btn btn-ghost btn-sm ifilter-btn" data-filter="Available" onclick="filterItems('Available',this)">Available</button>
+    <button class="btn btn-ghost btn-sm ifilter-btn" data-filter="Reserved" onclick="filterItems('Reserved',this)">Reserved</button>
+    <button class="btn btn-ghost btn-sm ifilter-btn" data-filter="Sold" onclick="filterItems('Sold',this)">Sold</button>
+  </div>
+
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" placeholder="Search items…" oninput="searchItems(this.value)"/>
+  </div>
+
+  <div id="items-list"></div>
+</div>
+
+<!-- ═══════════════ CUSTOMERS ═══════════════ -->
+<div class="page" id="page-customers">
+  <div class="section-header" style="padding-top:8px;">
+    <div class="section-title">Customers</div>
+    <button class="btn btn-primary btn-sm" onclick="openModal('modal-add-customer')">+ Add</button>
+  </div>
+
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" placeholder="Search customers…" oninput="searchCustomers(this.value)"/>
+  </div>
+
+  <div id="customers-list"></div>
+</div>
+
+<!-- ═══════════════ MESSAGES ═══════════════ -->
+<div class="page" id="page-messages">
+  <div style="padding-top:8px;margin-bottom:14px;">
+    <div style="font-family:'Playfair Display',serif;font-size:1rem;color:var(--brown);">WhatsApp Quick Messages</div>
+    <div style="font-size:0.78rem;color:var(--muted);margin-top:2px;">Tap a template, personalise, and send via WhatsApp</div>
+  </div>
+
+  <!-- Custom compose -->
+  <div class="card">
+    <div class="card-title">✍️ Compose Message</div>
+    <label>Customer WhatsApp Number</label>
+    <input type="tel" id="wa-number" placeholder="+265 999 000 000"/>
+    <label>Message</label>
+    <textarea id="wa-message" placeholder="Type your message here…" rows="4"></textarea>
+    <button class="btn btn-green btn-full" onclick="sendWhatsApp()">📲 Open in WhatsApp</button>
+  </div>
+
+  <!-- Templates -->
+  <div class="card">
+    <div class="card-title">📋 Message Templates</div>
+    <div class="wa-template-list">
+      <div class="wa-template" onclick="loadTemplate('order_confirm')">
+        <div class="wa-title">✅ Order Confirmation</div>
+        <div class="wa-body">Send when you confirm a new order</div>
+      </div>
+      <div class="wa-template" onclick="loadTemplate('payment_reminder')">
+        <div class="wa-title">💰 Payment Reminder</div>
+        <div class="wa-body">Remind customer about pending payment</div>
+      </div>
+      <div class="wa-template" onclick="loadTemplate('item_ready')">
+        <div class="wa-title">📦 Item Ready for Pickup</div>
+        <div class="wa-body">Notify customer their item is ready</div>
+      </div>
+      <div class="wa-template" onclick="loadTemplate('new_arrivals')">
+        <div class="wa-title">🆕 New Arrivals</div>
+        <div class="wa-body">Announce new stock to a customer</div>
+      </div>
+      <div class="wa-template" onclick="loadTemplate('thank_you')">
+        <div class="wa-title">🙏 Thank You</div>
+        <div class="wa-body">Post-purchase thank you message</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved messages log -->
+  <div class="card">
+    <div class="card-title">📝 Message Log</div>
+    <div id="message-log">
+      <div class="empty"><div class="empty-icon">💬</div><p>No messages logged yet</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ MODALS ═══════ -->
+
+<!-- Add Order Modal -->
+<div class="modal-overlay" id="modal-add-order">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">New Order</div>
+      <button class="modal-close" onclick="closeModal('modal-add-order')">✕</button>
+    </div>
+    <label>Customer</label>
+    <select id="order-customer">
+      <option value="">— Select or type below —</option>
+    </select>
+    <label>Or New Customer Name</label>
+    <input type="text" id="order-new-customer" placeholder="e.g. Grace Banda"/>
+    <label>WhatsApp Number</label>
+    <input type="tel" id="order-phone" placeholder="+265 999 000 000"/>
+    <label>Item / Description</label>
+    <input type="text" id="order-item" placeholder="e.g. Vintage denim jacket – blue"/>
+    <div class="row2">
+      <div>
+        <label>Price (MK)</label>
+        <input type="number" id="order-price" placeholder="5000"/>
+      </div>
+      <div>
+        <label>Status</label>
+        <select id="order-status">
+          <option>Pending</option>
+          <option>Paid</option>
+          <option>Delivered</option>
+          <option>Cancelled</option>
+        </select>
+      </div>
+    </div>
+    <label>Notes</label>
+    <textarea id="order-notes" placeholder="Any special notes…" rows="2"></textarea>
+    <button class="btn btn-primary btn-full" onclick="saveOrder()">Save Order</button>
+  </div>
+</div>
+
+<!-- Add Item Modal -->
+<div class="modal-overlay" id="modal-add-item">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add Item</div>
+      <button class="modal-close" onclick="closeModal('modal-add-item')">✕</button>
+    </div>
+    <label>Item Name</label>
+    <input type="text" id="item-name" placeholder="e.g. Floral midi dress"/>
+    <div class="row2">
+      <div>
+        <label>Category</label>
+        <select id="item-category">
+          <option>Dresses</option>
+          <option>Tops</option>
+          <option>Trousers</option>
+          <option>Jackets</option>
+          <option>Shoes</option>
+          <option>Bags</option>
+          <option>Accessories</option>
+          <option>Kids</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div>
+        <label>Size</label>
+        <input type="text" id="item-size" placeholder="M / 38 / Free"/>
+      </div>
+    </div>
+    <div class="row2">
+      <div>
+        <label>Price (MK)</label>
+        <input type="number" id="item-price" placeholder="3500"/>
+      </div>
+      <div>
+        <label>Condition</label>
+        <select id="item-condition">
+          <option>Excellent</option>
+          <option>Good</option>
+          <option>Fair</option>
+        </select>
+      </div>
+    </div>
+    <label>Status</label>
+    <select id="item-status">
+      <option>Available</option>
+      <option>Reserved</option>
+      <option>Sold</option>
+    </select>
+    <label>Description (optional)</label>
+    <textarea id="item-desc" placeholder="Colour, brand, special details…" rows="2"></textarea>
+    <button class="btn btn-primary btn-full" onclick="saveItem()">Save Item</button>
+  </div>
+</div>
+
+<!-- Add Customer Modal -->
+<div class="modal-overlay" id="modal-add-customer">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add Customer</div>
+      <button class="modal-close" onclick="closeModal('modal-add-customer')">✕</button>
+    </div>
+    <label>Full Name</label>
+    <input type="text" id="cust-name" placeholder="e.g. Chisomo Phiri"/>
+    <label>WhatsApp Number</label>
+    <input type="tel" id="cust-phone" placeholder="+265 999 000 000"/>
+    <label>Location / Area</label>
+    <input type="text" id="cust-location" placeholder="e.g. Lilongwe, Area 25"/>
+    <label>Notes</label>
+    <textarea id="cust-notes" placeholder="Preferences, sizes, etc." rows="2"></textarea>
+    <button class="btn btn-primary btn-full" onclick="saveCustomer()">Save Customer</button>
+  </div>
+</div>
+
+<!-- Order Detail Modal -->
+<div class="modal-overlay" id="modal-order-detail">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Order Details</div>
+      <button class="modal-close" onclick="closeModal('modal-order-detail')">✕</button>
+    </div>
+    <div id="order-detail-body"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ── DATA LAYER ──
+const DB = {
+  get: k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } },
+  set: (k,v) => localStorage.setItem(k, JSON.stringify(v)),
+};
+let orders    = DB.get('td_orders');
+let items     = DB.get('td_items');
+let customers = DB.get('td_customers');
+let messages  = DB.get('td_messages');
+
+function save() {
+  DB.set('td_orders', orders);
+  DB.set('td_items', items);
+  DB.set('td_customers', customers);
+  DB.set('td_messages', messages);
+}
+
+// ── UTILS ──
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,5);
+const fmt = n => 'MK ' + Number(n).toLocaleString();
+const today = () => new Date().toLocaleDateString('en-GB', {day:'2-digit',month:'short',year:'numeric'});
+
+document.getElementById('nav-date').textContent = today();
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+// ── TABS ──
+function showTab(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+  if (id === 'home') renderHome();
+  if (id === 'orders') renderOrders();
+  if (id === 'inventory') renderItems();
+  if (id === 'customers') renderCustomers();
+  if (id === 'messages') renderMessages();
+}
+
+// ── MODAL ──
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  if (id === 'modal-add-order') populateOrderCustomers();
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+});
+
+// ── HOME ──
+function renderHome() {
+  const revenue = orders.filter(o => o.status !== 'Cancelled').reduce((s,o) => s + Number(o.price||0), 0);
+  const pending = orders.filter(o => o.status === 'Pending').length;
+  const sold    = items.filter(i => i.status === 'Sold').length;
+  const inStock = items.filter(i => i.status === 'Available').length;
+  document.getElementById('stat-revenue').textContent = fmt(revenue);
+  document.getElementById('stat-orders').textContent = orders.length;
+  document.getElementById('stat-pending-sub').textContent = pending + ' pending';
+  document.getElementById('stat-items').textContent = inStock;
+  document.getElementById('stat-sold-sub').textContent = sold + ' sold';
+  document.getElementById('stat-customers').textContent = customers.length;
+
+  // recent orders
+  const recent = [...orders].reverse().slice(0,4);
+  const el = document.getElementById('home-recent-orders');
+  if (!recent.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">📭</div><p>No orders yet</p></div>'; }
+  else el.innerHTML = recent.map(o => orderCard(o, true)).join('');
+
+  renderChart();
+}
+
+function renderChart() {
+  const el = document.getElementById('revenue-chart');
+  const days = [];
+  for (let i=6; i>=0; i--) {
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const label = d.toLocaleDateString('en-GB',{weekday:'short'}).slice(0,2);
+    const dateStr = d.toLocaleDateString('en-GB');
+    const total = orders
+      .filter(o => o.status !== 'Cancelled' && new Date(o.date).toLocaleDateString('en-GB') === dateStr)
+      .reduce((s,o) => s+Number(o.price||0), 0);
+    days.push({label, total});
+  }
+  const max = Math.max(...days.map(d=>d.total), 1);
+  if (days.every(d=>d.total===0)) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">📊</div><p>No revenue data yet</p></div>';
+    return;
+  }
+  el.innerHTML = days.map(d => `
+    <div class="chart-row">
+      <div class="chart-label">${d.label}</div>
+      <div class="chart-bar-bg"><div class="chart-bar" style="width:${Math.round(d.total/max*100)}%"></div></div>
+      <div class="chart-val">${d.total>0?fmt(d.total):''}</div>
+    </div>`).join('');
+}
+
+// ── ORDERS ──
+let orderFilter = 'all', orderSearch = '';
+function renderOrders(list) {
+  const src = list || orders;
+  let filtered = src;
+  if (orderFilter !== 'all') filtered = filtered.filter(o => o.status === orderFilter);
+  if (orderSearch) filtered = filtered.filter(o =>
+    (o.customer||'').toLowerCase().includes(orderSearch) ||
+    (o.item||'').toLowerCase().includes(orderSearch));
+  const el = document.getElementById('orders-list');
+  if (!filtered.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">📭</div><p>No orders found</p></div>'; return; }
+  el.innerHTML = [...filtered].reverse().map(o => orderCard(o)).join('');
+}
+function filterOrders(f, btn) {
+  orderFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderOrders();
+}
+function searchOrders(v) { orderSearch = v.toLowerCase(); renderOrders(); }
+
+function orderCard(o, mini=false) {
+  return `<div class="list-item">
+    <div class="item-img">📦</div>
+    <div class="list-item-body">
+      <div class="list-item-title">${o.customer||'Unknown'} <span class="badge badge-${(o.status||'pending').toLowerCase()}">${o.status}</span></div>
+      <div class="list-item-sub">${o.item||''} · ${fmt(o.price||0)}</div>
+      <div class="list-item-sub">${new Date(o.date).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}</div>
+      ${!mini ? `<div class="list-item-actions">
+        <button class="btn btn-ghost btn-sm" onclick="viewOrder('${o.id}')">View</button>
+        <button class="btn btn-ghost btn-sm" onclick="changeOrderStatus('${o.id}')">Status</button>
+        ${o.phone ? `<button class="btn btn-green btn-sm" onclick="quickWA('${o.phone}','${encodeURIComponent('Hi '+o.customer+', your order is confirmed! 🛍️')}')">WA</button>` : ''}
+        <button class="btn btn-danger btn-sm" onclick="deleteOrder('${o.id}')">🗑</button>
+      </div>` : ''}
+    </div>
+  </div>`;
+}
+
+function populateOrderCustomers() {
+  const sel = document.getElementById('order-customer');
+  sel.innerHTML = '<option value="">— Select customer —</option>' +
+    customers.map(c => `<option value="${c.id}" data-phone="${c.phone}">${c.name}</option>`).join('');
+  sel.onchange = () => {
+    const opt = sel.options[sel.selectedIndex];
+    if (opt.dataset.phone) document.getElementById('order-phone').value = opt.dataset.phone;
+  };
+}
+
+function saveOrder() {
+  const custSel = document.getElementById('order-customer').value;
+  const custNew = document.getElementById('order-new-customer').value.trim();
+  const phone   = document.getElementById('order-phone').value.trim();
+  const item    = document.getElementById('order-item').value.trim();
+  const price   = document.getElementById('order-price').value;
+  const status  = document.getElementById('order-status').value;
+  const notes   = document.getElementById('order-notes').value.trim();
+
+  if (!item || !price) { toast('⚠️ Please fill item and price'); return; }
+
+  let customerName = custNew;
+  if (!customerName && custSel) {
+    const c = customers.find(c => c.id === custSel);
+    customerName = c ? c.name : '';
+  }
+  if (!customerName) { toast('⚠️ Please enter a customer name'); return; }
+
+  // Auto-add new customer
+  if (custNew && phone && !customers.find(c=>c.phone===phone)) {
+    customers.push({ id:uid(), name:custNew, phone, location:'', notes:'', date:new Date().toISOString() });
+  }
+
+  orders.push({ id:uid(), customer:customerName, phone, item, price, status, notes, date:new Date().toISOString() });
+  save();
+  closeModal('modal-add-order');
+  toast('✅ Order saved!');
+  ['order-new-customer','order-phone','order-item','order-price','order-notes'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('order-status').value='Pending';
+  renderHome();
+}
+
+function viewOrder(id) {
+  const o = orders.find(x=>x.id===id); if(!o) return;
+  document.getElementById('order-detail-body').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div><span style="font-size:0.75rem;color:var(--muted)">CUSTOMER</span><div style="font-weight:700">${o.customer}</div></div>
+      <div><span style="font-size:0.75rem;color:var(--muted)">ITEM</span><div style="font-weight:600">${o.item}</div></div>
+      <div><span style="font-size:0.75rem;color:var(--muted)">PRICE</span><div style="font-weight:700;color:var(--rust)">${fmt(o.price)}</div></div>
+      <div><span style="font-size:0.75rem;color:var(--muted)">STATUS</span> <span class="badge badge-${(o.status||'').toLowerCase()}">${o.status}</span></div>
+      ${o.phone?`<div><span style="font-size:0.75rem;color:var(--muted)">WHATSAPP</span><div>${o.phone}</div></div>`:''}
+      ${o.notes?`<div><span style="font-size:0.75rem;color:var(--muted)">NOTES</span><div style="font-size:0.88rem">${o.notes}</div></div>`:''}
+      <div><span style="font-size:0.75rem;color:var(--muted)">DATE</span><div>${new Date(o.date).toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'})}</div></div>
+      ${o.phone?`<button class="btn btn-green btn-full" style="margin-top:8px" onclick="quickWA('${o.phone}','')">📲 Message on WhatsApp</button>`:''}
+    </div>`;
+  openModal('modal-order-detail');
+}
+
+function changeOrderStatus(id) {
+  const o = orders.find(x=>x.id===id); if(!o) return;
+  const statuses = ['Pending','Paid','Delivered','Cancelled'];
+  const idx = statuses.indexOf(o.status);
+  o.status = statuses[(idx+1)%statuses.length];
+  save(); renderOrders(); renderHome(); toast('Status → ' + o.status);
+}
+
+function deleteOrder(id) {
+  if (!confirm('Delete this order?')) return;
+  orders = orders.filter(o=>o.id!==id); save(); renderOrders(); renderHome(); toast('🗑 Deleted');
+}
+
+// ── ITEMS ──
+let itemFilter = 'all', itemSearch = '';
+function renderItems(list) {
+  const src = list || items;
+  let filtered = src;
+  if (itemFilter !== 'all') filtered = filtered.filter(i => i.status === itemFilter);
+  if (itemSearch) filtered = filtered.filter(i =>
+    (i.name||'').toLowerCase().includes(itemSearch) ||
+    (i.category||'').toLowerCase().includes(itemSearch));
+  const el = document.getElementById('items-list');
+  if (!filtered.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">👗</div><p>No items found</p></div>'; return; }
+  const emojis = {Dresses:'👗',Tops:'👕',Trousers:'👖',Jackets:'🧥',Shoes:'👟',Bags:'👜',Accessories:'💍',Kids:'🧸',Other:'🏷️'};
+  el.innerHTML = [...filtered].reverse().map(i => `
+    <div class="list-item">
+      <div class="item-img">${emojis[i.category]||'🏷️'}</div>
+      <div class="list-item-body">
+        <div class="list-item-title">${i.name} <span class="badge badge-${(i.status||'').toLowerCase()}">${i.status}</span></div>
+        <div class="list-item-sub">${i.category} · Size ${i.size||'—'} · ${i.condition}</div>
+        <div class="list-item-sub" style="color:var(--rust);font-weight:600">${fmt(i.price)}</div>
+        ${i.desc?`<div class="list-item-sub">${i.desc}</div>`:''}
+        <div class="list-item-actions">
+          <button class="btn btn-ghost btn-sm" onclick="cycleItemStatus('${i.id}')">Status</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteItem('${i.id}')">🗑</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+function filterItems(f, btn) {
+  itemFilter = f;
+  document.querySelectorAll('.ifilter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderItems();
+}
+function searchItems(v) { itemSearch = v.toLowerCase(); renderItems(); }
+
+function saveItem() {
+  const name = document.getElementById('item-name').value.trim();
+  const price = document.getElementById('item-price').value;
+  if (!name||!price) { toast('⚠️ Name and price required'); return; }
+  items.push({
+    id:uid(), name, category:document.getElementById('item-category').value,
+    size:document.getElementById('item-size').value.trim(),
+    price, condition:document.getElementById('item-condition').value,
+    status:document.getElementById('item-status').value,
+    desc:document.getElementById('item-desc').value.trim(),
+    date:new Date().toISOString()
+  });
+  save(); closeModal('modal-add-item'); toast('✅ Item added!');
+  ['item-name','item-size','item-price','item-desc'].forEach(id=>document.getElementById(id).value='');
+  renderItems(); renderHome();
+}
+
+function cycleItemStatus(id) {
+  const i = items.find(x=>x.id===id); if(!i) return;
+  const s = ['Available','Reserved','Sold'];
+  i.status = s[(s.indexOf(i.status)+1)%s.length];
+  save(); renderItems(); renderHome(); toast('Status → '+i.status);
+}
+function deleteItem(id) {
+  if (!confirm('Delete item?')) return;
+  items = items.filter(i=>i.id!==id); save(); renderItems(); renderHome(); toast('🗑 Deleted');
+}
+
+// ── CUSTOMERS ──
+let custSearch = '';
+function renderCustomers() {
+  let filtered = customers;
+  if (custSearch) filtered = filtered.filter(c =>
+    (c.name||'').toLowerCase().includes(custSearch) ||
+    (c.phone||'').includes(custSearch));
+  const el = document.getElementById('customers-list');
+  if (!filtered.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">👤</div><p>No customers yet</p></div>'; return; }
+  el.innerHTML = [...filtered].reverse().map(c => {
+    const orderCount = orders.filter(o=>o.customer===c.name).length;
+    const spent = orders.filter(o=>o.customer===c.name&&o.status!=='Cancelled').reduce((s,o)=>s+Number(o.price||0),0);
+    return `<div class="list-item">
+      <div class="item-img">👤</div>
+      <div class="list-item-body">
+        <div class="list-item-title">${c.name}</div>
+        <div class="list-item-sub">${c.phone||'No number'} ${c.location?'· '+c.location:''}</div>
+        <div class="list-item-sub">${orderCount} order${orderCount!==1?'s':''} · ${fmt(spent)} spent</div>
+        ${c.notes?`<div class="list-item-sub">${c.notes}</div>`:''}
+        <div class="list-item-actions">
+          ${c.phone?`<button class="btn btn-green btn-sm" onclick="openWAfor('${c.phone}','${encodeURIComponent(c.name)}')">📲 WhatsApp</button>`:''}
+          <button class="btn btn-danger btn-sm" onclick="deleteCustomer('${c.id}')">🗑</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function searchCustomers(v) { custSearch = v.toLowerCase(); renderCustomers(); }
+
+function saveCustomer() {
+  const name = document.getElementById('cust-name').value.trim();
+  const phone = document.getElementById('cust-phone').value.trim();
+  if (!name) { toast('⚠️ Name required'); return; }
+  customers.push({ id:uid(), name, phone, location:document.getElementById('cust-location').value.trim(), notes:document.getElementById('cust-notes').value.trim(), date:new Date().toISOString() });
+  save(); closeModal('modal-add-customer'); toast('✅ Customer saved!');
+  ['cust-name','cust-phone','cust-location','cust-notes'].forEach(id=>document.getElementById(id).value='');
+  renderCustomers(); renderHome();
+}
+function deleteCustomer(id) {
+  if (!confirm('Delete customer?')) return;
+  customers = customers.filter(c=>c.id!==id); save(); renderCustomers(); renderHome(); toast('🗑 Deleted');
+}
+
+// ── MESSAGES ──
+function renderMessages() {
+  const el = document.getElementById('message-log');
+  if (!messages.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">💬</div><p>No messages logged yet</p></div>'; return; }
+  el.innerHTML = [...messages].reverse().slice(0,20).map(m=>`
+    <div class="list-item">
+      <div class="item-img">📲</div>
+      <div class="list-item-body">
+        <div class="list-item-title">${m.to}</div>
+        <div class="list-item-sub" style="white-space:pre-wrap">${m.msg.slice(0,120)}${m.msg.length>120?'…':''}</div>
+        <div class="list-item-sub">${new Date(m.date).toLocaleDateString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</div>
+      </div>
+    </div>`).join('');
+}
+
+const templates = {
+  order_confirm: `Hi {name}, I'm confirming your order! 🛍️\n\n*Item:* {item}\n*Price:* {price}\n\nPlease send payment to confirm. Thank you! 🙏`,
+  payment_reminder: `Hi {name}, just a friendly reminder that your payment of *{price}* is still pending for your order. Kindly send when you can. Thanks! 😊`,
+  item_ready: `Hi {name}, great news! 🎉 Your item is ready for pickup/delivery. Please let me know when you're available. Thank you!`,
+  new_arrivals: `Hi {name}! 👋 I just got some amazing new thrift items in stock! 🛍️ Come check them out before they go. Drop me a message if you want photos! 😍`,
+  thank_you: `Hi {name}, thank you so much for your purchase! 🙏🥰 I hope you love it. Please come back soon – more great items coming! ✨`,
+};
+
+function loadTemplate(key) {
+  document.getElementById('wa-message').value = templates[key];
+  document.getElementById('wa-message').focus();
+  toast('📋 Template loaded – personalise it!');
+}
+
+function sendWhatsApp() {
+  const num = document.getElementById('wa-number').value.trim().replace(/\s+/g,'');
+  const msg = document.getElementById('wa-message').value.trim();
+  if (!num||!msg) { toast('⚠️ Enter number and message'); return; }
+  messages.push({ id:uid(), to:num, msg, date:new Date().toISOString() });
+  save(); renderMessages();
+  const clean = num.startsWith('+') ? num.slice(1) : num;
+  window.open(`https://wa.me/${clean}?text=${encodeURIComponent(msg)}`, '_blank');
+  toast('📲 Opening WhatsApp…');
+}
+
+function quickWA(phone, msgEncoded) {
+  const clean = phone.trim().replace(/\s+/g,'').replace(/^\+/,'');
+  const url = msgEncoded ? `https://wa.me/${clean}?text=${msgEncoded}` : `https://wa.me/${clean}`;
+  window.open(url,'_blank');
+}
+function openWAfor(phone, nameEncoded) {
+  showTab('messages');
+  document.getElementById('wa-number').value = phone;
+  document.getElementById('wa-message').value = 'Hi ' + decodeURIComponent(nameEncoded) + ', ';
+}
+
+// ── INIT ──
+renderHome();
+</script>
+</body>
+</html>
